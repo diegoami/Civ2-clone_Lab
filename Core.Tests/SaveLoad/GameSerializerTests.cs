@@ -112,6 +112,7 @@ public class GameSerializerTests
         gameDate.Setup(d => d.TurnYearIncrement).Returns(50);
         game.Setup(g => g.Date).Returns(gameDate.Object);
         game.Setup(g => g.CitiesBuiltSoFar).Returns(new Dictionary<Civilization, int>());
+        game.Setup(g => g.DestroyedWonders).Returns([]);
         
         var encoder = new ImprovementEncoder(new Dictionary<int, TerrainImprovement>());
         game.Setup(g => g.ImprovementEncoder).Returns(encoder);

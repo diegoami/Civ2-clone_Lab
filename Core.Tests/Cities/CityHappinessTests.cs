@@ -30,15 +30,17 @@ public class CityHappinessTests
             Building("Cathedral",
                 new HappinessEffect { Effect = Effects.ContentFace, Value = 3 },
                 new HappinessEffect { Effect = Effects.ContentFace, Value = -1, Government = 3 }),
-            Wonder("Oracle", new HappinessEffect { Effect = Effects.ContentFace, Doubles = Temple, AllCities = true }),
-            Wonder("Hanging Gardens", new HappinessEffect { Effect = Effects.HappyFace, Value = 1, AllCities = true },
+            Wonder("Oracle", new HappinessEffect { Effect = Effects.ContentFace, Doubles = Temple, Scope = WonderEffectScope.Civilization }),
+            Wonder("Hanging Gardens", new HappinessEffect { Effect = Effects.HappyFace, Value = 1, Scope = WonderEffectScope.Civilization },
                 new HappinessEffect { Effect = Effects.HappyFace, Value = 2 }),
-            Wonder("Michelangelo's Chapel", new HappinessEffect { Effect = Effects.ContentFace, Provides = Cathedral, AllCities = true }),
-            Wonder("J.S. Bach's Cathedral", new HappinessEffect { Effect = Effects.ContentFace, Value = 2, AllCities = true }),
+            Wonder("Michelangelo's Chapel", new HappinessEffect { Effect = Effects.ContentFace, Provides = Cathedral, Scope = WonderEffectScope.Civilization }),
+            Wonder("J.S. Bach's Cathedral", new HappinessEffect { Effect = Effects.ContentFace, Value = 2, Scope = WonderEffectScope.Civilization }),
             Wonder("Shakespeare's Theatre", new HappinessEffect { Effect = Effects.NoUnhappy, Value = 1 }),
         };
         _rules.Improvements[HangingGardens].ExpiresAt = Railroad;
         _game.Setup(g => g.Rules).Returns(_rules);
+        _game.Setup(g => g.AllCities).Returns(() => _civ.Cities);
+        _game.Setup(g => g.AllCivilizations).Returns([_civ]);
         _game.Setup(g => g.DifficultyLevel).Returns(0);
         _game.Setup(g => g.Maps).Returns(new List<Map> { _map });
     }

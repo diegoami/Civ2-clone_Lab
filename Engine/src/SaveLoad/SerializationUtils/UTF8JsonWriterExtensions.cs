@@ -40,8 +40,8 @@ public static class Utf8JsonWriterExtensions
         foreach (var info in
                  type.GetProperties())
         {
-            var typeCode = Type.GetTypeCode(info.PropertyType);
-            var defaultValue = GetDefaultValueFor(typeCode);
+            var typeCode = Type.GetTypeCode(Nullable.GetUnderlyingType(info.PropertyType) ?? info.PropertyType);
+            var defaultValue = Nullable.GetUnderlyingType(info.PropertyType) == null ? GetDefaultValueFor(typeCode) : null;
             var value = info.GetValue(instance);
             if ((defaultValue == null && value != null) || (defaultValue != null && !defaultValue.Equals(value)))
             {

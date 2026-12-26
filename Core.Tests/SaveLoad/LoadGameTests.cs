@@ -18,6 +18,40 @@ namespace Core.Tests.SaveLoad;
 
 public class LoadGameTests
 {
+    [Fact]
+    public void ClassicLocalSeatAdvancesOneHundredRoundsWithoutAWindow()
+    {
+        LoadGame.LoadFrom(TestFileUtils.GetTestFilePath("test_classic.sav"), _mockMainApp);
+        var game = (Game)_mockUi.LoadedGame!;
+        game.Scheduler.RunImmediately = false;
+        game.Random = new FastRandom(7);
+        foreach (var civ in game.AllCivilizations)
+            game.CityNames[civ.TribeName.ToUpperInvariant()] =
+                Enumerable.Range(1, 100).Select(i => $"Town{civ.Id}_{i}").ToList();
+
+        Assert.Equal(PlayerType.Local, game.GetPlayerCiv.PlayerType);
+        Assert.IsType<AiPlayer>(game.ActivePlayer);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        var last = game.GetActiveCiv.Id;
+        var round = game.TurnNumber;
+        game.StartPlayerTurn(game.ActivePlayer);
+        int steps = 0;
+        while (game.TurnNumber < 101)
+        {
+            Assert.True(++steps < 100000 && timer.Elapsed.TotalSeconds < 90);
+            Assert.True(game.Scheduler.RunNext(), $"Stopped at {round}, held={game.Scheduler.IsHeld}");
+            var id = game.GetActiveCiv.Id;
+            if (id != last || round != game.TurnNumber)
+            {
+                var next = game.AllCivilizations.Where(c => c.Alive && c.Id > last).FirstOrDefault();
+                Assert.Equal(next?.Id ?? game.AllCivilizations.First(c => c.Alive).Id, id);
+                Assert.Equal(round + (next == null ? 1 : 0), game.TurnNumber);
+                last = id;
+                round = game.TurnNumber;
+            }
+        }
+        Assert.Equal(101, game.TurnNumber);
+    }
     private readonly IMain _mockMainApp;
     private readonly MockInterface _mockUi;
 

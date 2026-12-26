@@ -98,6 +98,7 @@ namespace Civ2engine
             }
 
             _activeCiv = playerCiv;
+            _activeCivId = playerCiv.Id;
             if (gameData.CitiesBuiltSoFar == null)
             {
                 foreach (Civilization civ in AllCivilizations)

@@ -85,7 +85,6 @@ public static class ApiTestHarness
         };
 
         tile.CityHere = city;
-        game.AllCities.Add(city);
 
         return city;
     }

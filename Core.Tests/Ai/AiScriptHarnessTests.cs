@@ -146,7 +146,6 @@ public class AiScriptHarnessTests
         };
 
         tile.CityHere = city;
-        game.AllCities.Add(city);
 
         return city;
     }

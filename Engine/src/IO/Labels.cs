@@ -57,7 +57,7 @@ namespace Civ2engine.IO
                 _currentPath = labelPath;
 
                 // A scenario can have a shorter labels file (an older layout): the labels it lacks come from the base game's file
-                var baseLabelPath = rules != null ? Utils.GetFilePath("labels.txt") : null;
+                var baseLabelPath = rules != null && Settings.SearchPaths != null ? Utils.GetFilePath("labels.txt") : null;
                 string[]? baseItems = null;
                 if (!string.IsNullOrWhiteSpace(baseLabelPath) && baseLabelPath != labelPath)
                 {

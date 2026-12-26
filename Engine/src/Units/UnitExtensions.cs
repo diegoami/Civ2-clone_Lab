@@ -41,7 +41,7 @@ public static class UnitExtensions
         if (defendingUnit.Veteran) df *= 1.5;
 
         // Defense against barbarians raised by a wonder (the Great Wall)
-        if (attackingUnit.Owner.PlayerType == PlayerType.Barbarians)
+        if (attackingUnit.Owner?.PlayerType == PlayerType.Barbarians)
         {
             var barbarianDefence = defendingUnit.Owner.WonderEffect(Effects.BarbarianDefence);
             if (barbarianDefence > 0) df += df * barbarianDefence / 100.0;
