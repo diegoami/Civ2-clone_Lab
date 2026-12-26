@@ -25,6 +25,8 @@ namespace Civ2engine
     public class AiPlayer(int difficultyLevel, Civilization civilization, Tile tile0, Game game, AiInterface ai)
         : IPlayer
     {
+        public System.Func<SeatObservation, string>? SeatPolicy { get; set; }
+
         public AiInterface Ai { get; } = ai;
         public Civilization Civilization { get; } = civilization;
 
@@ -59,6 +61,11 @@ namespace Civ2engine
 
         public void SelectNewAdvance(List<Advance> researchPossibilities)
         {
+            if (SeatPolicy != null)
+            {
+                if (researchPossibilities.Count > 0) Civilization.ReseachingAdvance = researchPossibilities[0].Index;
+                return;
+            }
             var res = Ai.Call(AiEvent.ResearchComplete,
                 new LuaTable
                 {
@@ -88,7 +95,7 @@ namespace Civ2engine
         public void CityProductionComplete(City city)
         {
             var productionOrders = ProductionPossibilities.GetAllowedProductionOrders(city);
-            Ai.Call(AiEvent.CityProductionComplete, new LuaTable { { "city", city }, { "productionOrders", productionOrders } });
+            if (SeatPolicy == null) Ai.Call(AiEvent.CityProductionComplete, new LuaTable { { "city", city }, { "productionOrders", productionOrders } });
         }
 
         public void AdvanceFromGreatLibrary(Improvement library, int advance)
@@ -127,7 +134,7 @@ namespace Civ2engine
         public void WaitingAtEndOfTurn()
         {
             //Call out to AI script to finalize turn
-            Ai.Call(AiEvent.TurnEnd, new LuaTable());
+            if (SeatPolicy == null) Ai.Call(AiEvent.TurnEnd, new LuaTable());
 
             //End turn (as a step of its own, after the ones already waiting)
             game.Scheduler.Schedule(game.ChoseNextCiv);
@@ -151,7 +158,7 @@ namespace Civ2engine
         public void TurnStart(int turnNumber)
         {
             WaitingList.Clear();
-            Ai.Call(AiEvent.TurnStart, new LuaTable { { "Turn", turnNumber } });
+            if (SeatPolicy == null) Ai.Call(AiEvent.TurnStart, new LuaTable { { "Turn", turnNumber } });
         }
 
         /// <summary>
@@ -191,20 +198,27 @@ namespace Civ2engine
             }
 
             var action = previous;
-            var result = Ai.Call(AiEvent.UnitOrdersNeeded, new LuaTable { { "Unit", new UnitApi(unit, game) } });
-            if (result is LuaResult { Count: > 0 } luaResult)
+            if (SeatPolicy != null)
             {
-                action = luaResult[0] switch
-                {
-                    UnitAction luaAction => luaAction,
-                    TileApi tile => TileToAction(tile.BaseTile, unit),
-                    "B" or "b" => new BuildCityAction(unit, game),
-                    "F" or "f" => new FortifyAction(unit, game),
-                    "W" or "w" => new WaitAction(unit, game, this),
-                    _ => action
-                };
+                action = SeatOrders.Choose(game, unit, SeatPolicy);
             }
+            else
+            {
+                var result = Ai.Call(AiEvent.UnitOrdersNeeded, new LuaTable { { "Unit", new UnitApi(unit, game) } });
+                if (result is LuaResult { Count: > 0 } luaResult)
+                {
+                    action = luaResult[0] switch
+                    {
+                        UnitAction luaAction => luaAction,
+                        TileApi tile => TileToAction(tile.BaseTile, unit),
+                        "B" or "b" => new BuildCityAction(unit, game),
+                        "F" or "f" => new FortifyAction(unit, game),
+                        "W" or "w" => new WaitAction(unit, game, this),
+                        _ => action
+                    };
+                }
 
+            }
             action ??= new NothingAction(unit, game);
             var location = unit.CurrentLocation;
             var movePoints = unit.MovePoints;
@@ -231,7 +245,7 @@ namespace Civ2engine
                 args.Add("By", new UnitApi(by, game));
             }
 
-            Ai.Call(AiEvent.UnitsLost, args);
+            if (SeatPolicy == null) Ai.Call(AiEvent.UnitsLost, args);
         }
 
         public void UnitLostAtSea(Unit unit)
@@ -272,7 +286,7 @@ namespace Civ2engine
 
         public void UnitMoved(Unit unit, Tile tileTo, Tile tileFrom)
         {
-            Ai.Call(AiEvent.UnitMoved, new LuaTable { { "Unit", new UnitApi(unit, game) }, { "TileTo", new TileApi(tileTo, game)}, { "TileFrom", new TileApi(tileFrom, game)} });
+            if (SeatPolicy == null) Ai.Call(AiEvent.UnitMoved, new LuaTable { { "Unit", new UnitApi(unit, game) }, { "TileTo", new TileApi(tileTo, game)}, { "TileFrom", new TileApi(tileFrom, game)} });
         }
 
         public void CombatHappened(CombatEventArgs combatEventArgs)
@@ -300,6 +314,11 @@ namespace Civ2engine
         /// <param name="techs">A list of potential technological advances gained from conquest.</param>
         public void SelectTechFromConquest(List<Advance> techs)
         {
+            if (SeatPolicy != null)
+            {
+                if (techs.Count > 0) game.GiveAdvance(techs[0].Index, Civilization);
+                return;
+            }
             int result;
             var luaResult = Ai.Call(AiEvent.SelectTechFromConquest, new LuaTable { { "Techs", techs.Select(t => new Tech(game.Rules.Advances, t.Index)).ToList() } });
             if(luaResult is { Count: > 0})
@@ -326,12 +345,12 @@ namespace Civ2engine
 
         public void CityLost(City city, int goldPlundered)
         {
-            Ai.Call(AiEvent.CityLost, new LuaTable {{ "city", new CityApi(city, game)}});
+            if (SeatPolicy == null) Ai.Call(AiEvent.CityLost, new LuaTable {{ "city", new CityApi(city, game)}});
         }
 
         public void CityCaptured(City city, int goldPlundered)
         {
-            Ai.Call(AiEvent.CityCaptured, new LuaTable {{ "city", new CityApi(city, game)}});
+            if (SeatPolicy == null) Ai.Call(AiEvent.CityCaptured, new LuaTable {{ "city", new CityApi(city, game)}});
         }
 
         private UnitAction? TileToAction(Tile tile, Unit unit)
