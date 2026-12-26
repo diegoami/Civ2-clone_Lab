@@ -711,7 +711,9 @@ public class Read
             totOffset = 0;
 
             var id = i;
-            var x = BitConverter.ToUInt16(bytes, ofsetU + multipl * i + totOffset);  // <0 for dead unit
+            var x = BitConverter.ToInt16(bytes, ofsetU + multipl * i + totOffset);
+            // Deleted slots retain their IDs in the file but can have stale map and type fields.
+            if (x < 0) continue;
             var y = BitConverter.ToUInt16(bytes, ofsetU + multipl * i + 2 + totOffset);
             var mapIndex = 0;
             if (gameVersion > 44)  // TOT
@@ -772,7 +774,8 @@ public class Read
                 var orientation = BitConverter.ToUInt16(bytes, ofsetU + multipl * i + 32 + totOffset);
             }
 
-            if (mapIndex < 0) mapIndex = 0;   // avoid dead unit errors
+            if (mapIndex >= objects.Maps.Count)
+                throw new InvalidDataException($"Unit slot {id} refers to missing map {mapIndex}.");
             var validTile = objects.Maps[mapIndex].IsValidTileC2(x, y);
 
             var civilization = objects.Civilizations[civId];
@@ -780,7 +783,7 @@ public class Read
             {
                 Id = id,
                 TypeDefinition = rules.UnitTypes[type],
-                Dead = x < 0 || !validTile,
+                Dead = !validTile,
                 CurrentLocation = validTile ? objects.Maps[mapIndex].TileC2(x, y) : null,
                 X = x,
                 Y = y,

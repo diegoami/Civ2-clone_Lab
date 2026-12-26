@@ -47,3 +47,19 @@ The reader in Engine/src/OriginalSaves/Read.ClassicSav.cs handles map offsets ne
 After successful simulation or verification, player.json contains only the seed, seat, local unit observations and orders. Each entry gives the turn, unit ID, position, map, visible adjacent cities, founding hint and chosen order. It excludes evaluator totals, state digests, host paths and source files. The check compares exports across all four successful processes. result.json separates the simulation or replay time (including transcript writes) from the time to extract and write the player view. A round limit is an unfinished game.
 
 With six concurrent game jobs and rebuilds on this shared host, the export-enabled build took 13.36–16.15 seconds for each of the same three trials. Replay took 9.50 seconds. Export added 0.026–0.074 seconds. The logs and player exports still matched. Use isolated measurements for capacity planning.
+
+### Private fixture results
+
+Original, Fantasy and Midgard initially failed on deleted unit slots. A slot with a negative stored X coordinate can still contain a stale map index. The reader now skips those slots before looking up map or unit type data. The live unit IDs retain their original slot numbers. A live unit referring to a missing map produces an explicit error.
+
+| ToT input | Runtime result after the fix |
+|---|---|
+| Original `Ph_Auto2.SAV` | Seat 4, turn 43, one map, 37 live units, 10 cities. Three 100-transition runs took 6.50–9.35 s of simulation and recording. All four logs, including a 2.50 s replay, have the same digest. |
+| Fantasy `Ya_Auto.SAV` | Seat 4, turn 1, four 40×50 maps, six live units, two cities. Load probe only. |
+| `Midgard.SCN` | Seat 1, turn 1, four 61×163 maps, 70 live units, eight cities. The ToTEngine boot summary reports 75 slots and four cities on the same input. Position parity is open. |
+| `ROMFALL.scn` | Scenario rules fail at `RulesParser.ProcessExtraMovementAdjustments` on a binary token in the supplied override. The separate `ORACLE1.SAV` snapshot using Original's rules opens with 146 cities and 711 units. |
+| Warring States | The rules parser rejects terrain code `Ccc` before the scenario loads. Lua callback, transporter and victory behavior remain unverified. |
+
+The Original run used the same `Ph_Auto2.SAV` as ToTEngine inspection, SHA-256 `5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef`. All trials stopped at the chosen cap. The replay digest is `2a758095f5b7566889a984eae52749b9d85312b6459f0ed5810d849e05313609`. Timings include recorded views and the existing Lua opponents. No interactive original-executable match or native victory was established.
+
+With the MGE installation as the resource directory, the version-44 shared test fixture completed three 100-transition runs with 93,888 bytes per transcript. Wall time was 5.75–11.25 s and child CPU time was 4.66–5.19 s. Simulation and recording took 4.19–8.28 s. The separate replay took 8.90 s wall time under concurrent load. The OpenCiv2 runs share the save, seat, seed and resource installation. They use a different seat policy, opponent implementation and recording scope. [Comparison](https://github.com/diegoami/totengine/blob/main/docs/experiment-comparison.md)
