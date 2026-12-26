@@ -80,7 +80,7 @@ try
     Emit(new {format=1, build=typeof(Game).Assembly.ManifestModule.ModuleVersionId, host=typeof(Program).Assembly.ManifestModule.ModuleVersionId,
         save=Hash(input), resources=Fingerprint(resources), version=input[10], seat, seed, rounds,
         maps=game.Maps.Count, deadline=game.ScenarioData?.MaxTurns, events=game.ScenarioData?.Events.Count,
-        observation="restricted-unit-v1", outcome="unknown"});
+        controller="local Lua", opponents="unrestricted AI", observation="restricted-unit-v1", outcome="unknown"});
     game.Random = new FastRandom(seed);
     if (game.CityNames.Count == 0)
         foreach (var c in game.AllCivilizations)
@@ -128,7 +128,32 @@ try
         if (game.TurnNumber != last) { last=game.TurnNumber; State(); }
     }
     Require(!replay || prior!.ReadLine() == null, "Trailing records");
-    var result = new {rounds, steps, seconds=timer.Elapsed.TotalSeconds, replay, outcome="unknown",
+    timer.Stop();
+    log.Close();
+    // Export only allowlisted observations and validated orders after the run succeeds.
+    var export = Stopwatch.StartNew();
+    var views = new List<object>();
+    using (var reader = new StreamReader(Path.Combine(output, "record.jsonl")))
+    {
+        reader.ReadLine();
+        reader.ReadLine();
+        while (reader.ReadLine() is { } raw)
+        {
+            using var entry = JsonDocument.Parse(raw);
+            var view = entry.RootElement;
+            if (!view.TryGetProperty("Turn", out var turn)) continue;
+            views.Add(new {
+                turn=turn.GetInt32(), unit=view.GetProperty("Unit").GetInt32(),
+                map=view.GetProperty("Map").GetInt32(), x=view.GetProperty("X").GetInt32(),
+                y=view.GetProperty("Y").GetInt32(), canFound=view.GetProperty("CanFound").GetBoolean(),
+                visibleCities=view.GetProperty("VisibleCities").GetString(),
+                order=JsonSerializer.Deserialize<string>(reader.ReadLine()!)
+            });
+        }
+    }
+    File.WriteAllText(Path.Combine(output, "player.json"), JsonSerializer.Serialize(new {seat, seed, views}));
+    var result = new {rounds, steps, seconds=timer.Elapsed.TotalSeconds, exportSeconds=export.Elapsed.TotalSeconds,
+        stop="round-limit", replay, outcome="unknown",
         cities=game.AllCities.Count(), units=game.AllCivilizations.Sum(c=>c.Units.Count)};
     File.WriteAllText(Path.Combine(output, "result.json"), JsonSerializer.Serialize(result));
     Console.Error.WriteLine(JsonSerializer.Serialize(result));

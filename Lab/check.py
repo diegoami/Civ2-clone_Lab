@@ -26,6 +26,9 @@ with tempfile.TemporaryDirectory() as tmp:
     d = run(folder / 'replay', a)
     if len({p.read_bytes() for p in (a,b,c,d)}) != 1:
         raise RuntimeError('recordings differ')
+    exports = [p.with_name("player.json").read_bytes() for p in (a,b,c,d)]
+    if len(set(exports)) != 1 or any(k in exports[0] for k in (b"state", b"resources", b"save", b"units")):
+        raise RuntimeError("player export mismatch or private fields")
     bad = folder / 'modified.jsonl'
     bad.write_text(a.read_text().replace('"found"', '"skip"', 1))
     run(folder / 'bad', bad, success=False)
